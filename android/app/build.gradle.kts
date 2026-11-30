@@ -3,7 +3,6 @@ import java.util.Properties
 
 plugins {
 	id("com.android.application")
-	id("org.jetbrains.kotlin.android")
 }
 
 /**
@@ -33,22 +32,28 @@ val colors = countryConfig["colors"] as Map<String, String>
 // country's language whatever the phone's.
 val appLanguage = (countryConfig["language"] as String?) ?: "en"
 @Suppress("UNCHECKED_CAST")
-val texts = (readJson(File(repoRoot, "mobile/strings/en.json")) as Map<String, String>) +
+val appTexts = (readJson(File(repoRoot, "mobile/strings/en.json")) as Map<String, String>) +
 	(if (appLanguage == "en") emptyMap() else readJson(File(repoRoot, "mobile/strings/$appLanguage.json")) as Map<String, String>) +
 	((countryConfig["strings"] as Map<String, String>?) ?: emptyMap())
-val generatedResDir = layout.buildDirectory.dir("generated/tnt/res")
-val generateTexts by tasks.registering {
-	inputs.property("texts", texts)
-	outputs.dir(generatedResDir)
-	doLast {
-		val xml = texts.entries.joinToString("\n", "<resources>\n", "\n</resources>\n") { (key, text) ->
+
+abstract class GenerateTexts : DefaultTask() {
+	@get:Input abstract val texts: MapProperty<String, String>
+	@get:OutputDirectory abstract val outputDir: DirectoryProperty
+
+	@TaskAction
+	fun generate() {
+		val xml = texts.get().entries.joinToString("\n", "<resources>\n", "\n</resources>\n") { (key, text) ->
 			val name = key.replace(Regex("([A-Z])")) { "_" + it.value.lowercase() }
 			val value = text.replace("{id}", "%1\$s")
 				.replace("&", "&amp;").replace("<", "&lt;").replace("'", "\\'").replace("\"", "\\\"")
 			"\t<string name=\"$name\">$value</string>"
 		}
-		generatedResDir.get().asFile.resolve("values").also { it.mkdirs() }.resolve("tnt_strings.xml").writeText(xml)
+		outputDir.get().asFile.resolve("values").also { it.mkdirs() }.resolve("tnt_strings.xml").writeText(xml)
 	}
+}
+val generateTexts = tasks.register<GenerateTexts>("generateTexts") {
+	texts.set(appTexts)
+	outputDir.set(layout.buildDirectory.dir("generated/tnt/res"))
 }
 
 // One version for every country: versionCode = major * 10000 + minor * 100 + patch, the same number as the iOS build.
@@ -85,17 +90,20 @@ android {
 		resValue("string", "app_name", countryConfig["appName"] as String)
 		buildConfigField("String", "API_URL", "\"${countryConfig["apiUrl"]}\"")
 		colors.forEach { (name, value) -> resValue("color", "tnt_$name", value) }
-		// Only the language the country is written in: keeps the AppCompat/Material translations out of the APK.
-		resourceConfigurations += listOf(appLanguage)
 	}
 
 	buildFeatures {
 		viewBinding = true
 		buildConfig = true
+		resValues = true
 	}
 
-	sourceSets["main"].res.srcDirs(countryResDir)
-	sourceSets["main"].res.srcDir(generatedResDir)
+	// Only the language the country is written in: keeps the AppCompat/Material translations out of the APK.
+	androidResources {
+		localeFilters += listOf(appLanguage)
+	}
+
+	sourceSets["main"].res.directories += countryResDir.absolutePath
 
 	signingConfigs {
 		getByName("debug") {
@@ -140,12 +148,15 @@ android {
 	}
 }
 
+// Generated texts join the resources of every variant, with the task dependency carried.
+androidComponents {
+	onVariants { variant ->
+		variant.sources.res?.addGeneratedSourceDirectory(generateTexts, GenerateTexts::outputDir)
+	}
+}
+
 // Before anything reads the resources (merge, lint, tests), even after a clean.
 tasks.named("preBuild") { dependsOn(generateTexts) }
-
-kotlin {
-	jvmToolchain(17)
-}
 
 dependencies {
 	implementation("androidx.appcompat:appcompat:1.7.0")
@@ -159,7 +170,7 @@ dependencies {
 
 	testImplementation("junit:junit:4.13.2")
 	testImplementation("org.json:json:20240303")
-	testImplementation("org.robolectric:robolectric:4.14.1")
+	testImplementation("org.robolectric:robolectric:4.18.1")
 	testImplementation("androidx.test:core:1.6.1")
 	testImplementation("androidx.work:work-testing:2.9.1")
 }
