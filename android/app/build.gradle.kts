@@ -79,7 +79,7 @@ if (!countryResDir.exists()) countryResDir = File(countriesDir, "_default/androi
 android {
 	namespace = "com.tnt.scanner"
 	compileSdk = 35
-	buildToolsVersion = "35.0.0"
+	buildToolsVersion = "36.0.0"
 
 	defaultConfig {
 		applicationId = countryConfig["applicationId"] as String
