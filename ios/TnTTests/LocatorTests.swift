@@ -142,10 +142,12 @@ struct LocatorTests {
 		#expect(source.requested == [.coarse])
 	}
 
+	/// The texts shared with the Android app, in the language of the country this is built for.
 	@Test func theMessagesAreTheOnesOfTheOtherApps() {
-		#expect(LocationFailure.denied.message == "Location access is denied. Allow it for this app in the phone settings.")
-		#expect(LocationFailure.unavailable.message == "Location is unavailable. Turn on location in the phone settings.")
-		#expect(LocationFailure.timeout.message == "The location search timed out. Move to an open area and retry.")
-		#expect(LocationFailure.other.message == "Location could not be determined.")
+		let texts = Strings.table(language: AppConfig.current.language, overrides: AppConfig.current.stringOverrides)
+		#expect(LocationFailure.denied.message == texts["locationDenied"])
+		#expect(LocationFailure.unavailable.message == texts["locationUnavailable"])
+		#expect(LocationFailure.timeout.message == texts["locationTimeout"])
+		#expect(LocationFailure.other.message == texts["locationOther"])
 	}
 }

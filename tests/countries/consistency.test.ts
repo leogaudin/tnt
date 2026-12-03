@@ -163,6 +163,11 @@ describe('mobile texts', () => {
 		}
 	});
 
+	it('the iOS app bundles every language', () => {
+		const project = fs.readFileSync(path.join(root, 'ios/TnT.xcodeproj/project.pbxproj'), 'utf8');
+		for (const language of Object.keys(appLanguages)) expect(project, language).toContain(`/* ${language}.json in Resources */,`);
+	});
+
 	it('the box title keeps its {id} in every language', () => {
 		for (const texts of Object.values(appLanguages)) expect(texts.boxTitle).toContain('{id}');
 	});

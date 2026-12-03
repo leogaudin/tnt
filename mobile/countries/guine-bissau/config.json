@@ -2,6 +2,7 @@
 	"applicationId": "com.tntguinebissau.scanner",
 	"appName": "TnT Guiné-Bissau",
 	"apiUrl": "https://tnt-guine-bissau-api.vercel.app/api",
+	"language": "pt",
 	"colors": {
 		"lightest": "#E6F5EC",
 		"light": "#80CBA0",

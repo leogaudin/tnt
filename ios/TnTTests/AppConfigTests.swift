@@ -24,13 +24,14 @@ struct CountryTextTests {
 		#expect(AppConfig(info: ["TntStringOverrides": "not json"]).stringOverrides.isEmpty)
 	}
 
-	@Test func theFrenchTableTranslatesEverythingTheEnglishOneSays() {
+	@Test(arguments: [("fr", "Connexion"), ("pt", "Entrar")])
+	func everyLanguageIsBundledAndTranslatesEverythingTheEnglishOneSays(language: String, login: String) {
 		let en = Strings.table(language: "en", overrides: [:])
-		let fr = Strings.table(language: "fr", overrides: [:])
+		let table = Strings.table(language: language, overrides: [:])
 		#expect(!en.isEmpty)
-		#expect(Set(fr.keys) == Set(en.keys))
-		for (key, text) in en where !text.isEmpty { #expect(fr[key] != text || key == "location" || key == "toastLocation", "\(key) is not translated") }
-		#expect(fr["login"] == "Connexion")
+		#expect(Set(table.keys) == Set(en.keys))
+		for (key, text) in en where !text.isEmpty { #expect(table[key] != text || key == "location" || key == "toastLocation", "\(language).\(key) is not translated") }
+		#expect(table["login"] == login)
 	}
 
 	@Test func anOverrideWinsOverTheLanguageAndOnlyForItsKey() {
@@ -46,6 +47,8 @@ struct CountryTextTests {
 	}
 
 	@Test func theBoxTitleTakesTheBoxId() {
-		#expect(Strings.boxTitle("abc") == "Box n°abc")
+		let texts = Strings.table(language: AppConfig.current.language, overrides: AppConfig.current.stringOverrides)
+		#expect(Strings.boxTitle("abc") == texts["boxTitle"]?.replacingOccurrences(of: "{id}", with: "abc"))
+		#expect(Strings.boxTitle("abc").hasSuffix("abc"))
 	}
 }
